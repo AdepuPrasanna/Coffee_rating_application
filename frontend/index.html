@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Cupping Board — Coffee Ratings</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,400&family=Epilogue:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --espresso:   #1a0e05;
+    --roast:      #2d1a0a;
+    --mahogany:   #3d2310;
+    --caramel:    #c07d3a;
+    --cream:      #f5ead8;
+    --latte:      #e8d5b7;
+    --foam:       #fdf6ec;
+    --muted:      #9c7a56;
+    --text:       #f5ead8;
+    --text-dim:   #c4a07a;
+    --border:     rgba(192,125,58,0.2);
+    --border-hot: rgba(192,125,58,0.5);
+    --glow:       rgba(192,125,58,0.12);
+    --radius:     14px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Epilogue', sans-serif;
+    background: var(--espresso);
+    color: var(--text);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(61,35,16,0.7) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 80% at 80% 90%, rgba(45,26,10,0.8) 0%, transparent 60%);
+  }
+
+  /* ── Grain overlay ── */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0.6;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 1.75rem 2.5rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .logo-block h1 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    color: var(--cream);
+  }
+
+  .logo-block h1 em {
+    font-style: italic;
+    color: var(--caramel);
+  }
+
+  .logo-block p {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.3rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Stats strip */
+  .stats-strip {
+    display: flex;
+    gap: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    text-align: right;
+  }
+
+  .stat-val {
+    font-family: 'Fraunces', serif;
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: var(--caramel);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 0.15rem;
+  }
+
+  /* ── Controls bar ── */
+  .controls {
+    padding: 1rem 2.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .filter-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-right: 0.25rem;
+  }
+
+  .pill-group {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    font-size: 0.75rem;
+    font-family: 'Epilogue', sans-serif;
+    font-weight: 500;
+    padding: 0.35em 0.85em;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+
+  .pill:hover { border-color: var(--caramel); color: var(--cream); }
+  .pill.active { background: var(--caramel); border-color: var(--caramel); color: var(--espresso); font-weight: 600; }
+
+  .sort-group { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+
+  .sort-btn {
+    font-size: 0.75rem;
+    font-family: 'Epilogue', sans-serif;
+    padding: 0.35em 0.75em;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .sort-btn:hover { border-color: var(--border-hot); color: var(--cream); }
+  .sort-btn.active { background: var(--mahogany); border-color: var(--border-hot); color: var(--cream); }
+
+  /* ── Main grid ── */
+  .main {
+    padding: 2rem 2.5rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.5rem;
+  }
+
+  /* ── Coffee card ── */
+  .coffee-card {
+    background: var(--roast);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+    animation: rise 0.45s cubic-bezier(.34,1.4,.64,1) both;
+    position: relative;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .coffee-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--border-hot);
+    box-shadow: 0 20px 48px rgba(0,0,0,0.45), 0 0 0 1px rgba(192,125,58,0.1);
+  }
+
+  /* Rank badge */
+  .rank-badge {
+    position: absolute;
+    top: 1rem; left: 1rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    background: rgba(26,14,5,0.7);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 0.2em 0.55em;
+    border-radius: 4px;
+    backdrop-filter: blur(4px);
+    transition: all 0.3s;
+  }
+
+  .rank-badge.top1 { color: #ffd700; border-color: rgba(255,215,0,0.4); }
+  .rank-badge.top2 { color: #c0c0c0; border-color: rgba(192,192,192,0.35); }
+  .rank-badge.top3 { color: #cd7f32; border-color: rgba(205,127,50,0.4); }
+
+  /* Card header */
+  .card-top {
+    padding: 1.4rem 1.4rem 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .card-emoji {
+    font-size: 2.5rem;
+    line-height: 1;
+    filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4));
+  }
+
+  .roast-badge {
+    font-size: 0.65rem;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.25em 0.65em;
+    border-radius: 4px;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+
+  .roast-Light      { color: #f9d89c; border-color: rgba(249,216,156,0.3); background: rgba(249,216,156,0.07); }
+  .roast-Light-Medium { color: #f0c070; border-color: rgba(240,192,112,0.3); background: rgba(240,192,112,0.07); }
+  .roast-Medium     { color: #e09a45; border-color: rgba(224,154,69,0.3); background: rgba(224,154,69,0.07); }
+  .roast-Medium-Dark{ color: #c07035; border-color: rgba(192,112,53,0.3); background: rgba(192,112,53,0.07); }
+  .roast-Dark       { color: #a05528; border-color: rgba(160,85,40,0.3); background: rgba(160,85,40,0.07); }
+
+  /* Card body */
+  .card-body {
+    padding: 1rem 1.4rem;
+  }
+
+  .card-name {
+    font-family: 'Fraunces', serif;
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--cream);
+    margin-bottom: 0.2rem;
+  }
+
+  .card-origin {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .card-desc {
+    font-size: 0.83rem;
+    color: var(--text-dim);
+    line-height: 1.65;
+    margin-bottom: 0.9rem;
+  }
+
+  .flavor-line {
+    font-size: 0.72rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--caramel);
+    opacity: 0.85;
+    letter-spacing: 0.04em;
+    margin-bottom: 1rem;
+  }
+
+  .flavor-line::before { content: '◆ '; opacity: 0.6; }
+
+  /* Vote bar */
+  .vote-bar-wrap {
+    margin-bottom: 1rem;
+  }
+
+  .vote-bar-track {
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 0.4rem;
+  }
+
+  .vote-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--caramel), #e8a855);
+    border-radius: 2px;
+    transition: width 0.6s cubic-bezier(.34,1.2,.64,1);
+    box-shadow: 0 0 8px rgba(192,125,58,0.5);
+  }
+
+  .vote-bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.68rem;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Card footer */
+  .card-footer {
+    padding: 0 1.4rem 1.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .price-tag {
+    font-family: 'Fraunces', serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--caramel);
+  }
+
+  .price-unit {
+    font-family: 'Epilogue', sans-serif;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-left: 2px;
+  }
+
+  /* Vote button */
+  .btn-vote {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    background: var(--mahogany);
+    border: 1px solid var(--border-hot);
+    border-radius: 100px;
+    padding: 0.5rem 1.1rem;
+    cursor: pointer;
+    font-family: 'Epilogue', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--cream);
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-vote::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(192,125,58,0.35), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .btn-vote:hover::before { opacity: 1; }
+  .btn-vote:hover {
+    border-color: var(--caramel);
+    box-shadow: 0 0 18px rgba(192,125,58,0.25);
+    transform: scale(1.03);
+  }
+
+  .btn-vote:active { transform: scale(0.97); }
+
+  .btn-vote.voted {
+    background: rgba(192,125,58,0.15);
+    border-color: var(--caramel);
+    color: var(--caramel);
+  }
+
+  .btn-vote.voted:hover {
+    background: rgba(192,125,58,0.08);
+  }
+
+  .btn-vote.loading {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  .vote-cup {
+    font-size: 1rem;
+    transition: transform 0.3s cubic-bezier(.34,1.8,.64,1);
+  }
+
+  .btn-vote:hover .vote-cup { transform: rotate(-15deg) scale(1.15); }
+
+  .vote-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88rem;
+    font-weight: 500;
+    min-width: 1.5ch;
+    text-align: center;
+    transition: all 0.3s;
+  }
+
+  .vote-count.bump {
+    animation: bump 0.4s cubic-bezier(.34,1.8,.64,1);
+  }
+
+  @keyframes bump {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.4); }
+    100% { transform: scale(1); }
+  }
+
+  /* ── Loading skeleton ── */
+  .skeleton {
+    background: var(--roast);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.4rem;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.5; }
+    50%       { opacity: 1; }
+  }
+
+  .skel-line {
+    background: var(--mahogany);
+    border-radius: 4px;
+    margin-bottom: 0.6rem;
+  }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 2rem; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--mahogany);
+    border: 1px solid var(--border-hot);
+    color: var(--cream);
+    padding: 0.65rem 1.5rem;
+    border-radius: 100px;
+    font-size: 0.82rem;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    transition: transform 0.35s cubic-bezier(.34,1.56,.64,1);
+    pointer-events: none;
+    z-index: 200;
+    white-space: nowrap;
+    font-family: 'Epilogue', sans-serif;
+  }
+
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── Empty ── */
+  .empty {
+    grid-column: 1/-1;
+    text-align: center;
+    padding: 5rem 2rem;
+    color: var(--muted);
+  }
+
+  .empty p {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 1.2rem;
+    margin-bottom: 0.5rem;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    header, .controls, .main { padding-left: 1.25rem; padding-right: 1.25rem; }
+    .stats-strip { gap: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-block">
+    <h1>The <em>Cupping</em> Board</h1>
+    <p>Rate your favourite single-origin coffees</p>
+  </div>
+  <div class="stats-strip">
+    <div class="stat">
+      <div class="stat-val" id="stat-total">—</div>
+      <div class="stat-label">Total Votes</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="stat-coffees">8</div>
+      <div class="stat-label">Coffees</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="stat-top" style="font-size:1rem; padding-top:0.3rem;">—</div>
+      <div class="stat-label">Leading</div>
+    </div>
+  </div>
+</header>
+
+<div class="controls">
+  <span class="filter-label">Roast</span>
+  <div class="pill-group" id="roast-filters">
+    <button class="pill active" data-roast="all">All</button>
+    <button class="pill" data-roast="Light">Light</button>
+    <button class="pill" data-roast="Medium">Medium</button>
+    <button class="pill" data-roast="Dark">Dark</button>
+  </div>
+  <div class="sort-group">
+    <span class="filter-label">Sort</span>
+    <button class="sort-btn active" data-sort="votes">By Votes</button>
+    <button class="sort-btn" data-sort="name">By Name</button>
+    <button class="sort-btn" data-sort="price">By Price</button>
+  </div>
+</div>
+
+<main class="main">
+  <div class="grid" id="grid">
+    <!-- Skeleton placeholders -->
+    <div class="skeleton"><div class="skel-line" style="height:28px;width:60%;"></div><div class="skel-line" style="height:16px;width:40%;"></div><div class="skel-line" style="height:60px;"></div></div>
+    <div class="skeleton"><div class="skel-line" style="height:28px;width:70%;"></div><div class="skel-line" style="height:16px;width:35%;"></div><div class="skel-line" style="height:60px;"></div></div>
+    <div class="skeleton"><div class="skel-line" style="height:28px;width:55%;"></div><div class="skel-line" style="height:16px;width:45%;"></div><div class="skel-line" style="height:60px;"></div></div>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+const API     = '/api/coffees';
+const VOTE    = (id) => `/api/coffees/${id}/vote`;
+const UNVOTE  = (id) => `/api/coffees/${id}/unvote`;
+const STATS   = '/api/stats';
+
+let allCoffees = [];
+let votedSet   = new Set(JSON.parse(localStorage.getItem('voted') || '[]'));
+let maxVotes   = 0;
+let activeRoast = 'all';
+let activeSort  = 'votes';
+
+// ── Helpers ──────────────────────────────────
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function saveVoted() {
+  localStorage.setItem('voted', JSON.stringify([...votedSet]));
+}
+
+function rankClass(rank) {
+  if (rank === 1) return 'top1';
+  if (rank === 2) return 'top2';
+  if (rank === 3) return 'top3';
+  return '';
+}
+
+function rankLabel(rank) {
+  if (rank === 1) return '🥇 #1';
+  if (rank === 2) return '🥈 #2';
+  if (rank === 3) return '🥉 #3';
+  return `#${rank}`;
+}
+
+// ── Render ───────────────────────────────────
+function renderGrid() {
+  // Filter
+  let list = activeRoast === 'all'
+    ? [...allCoffees]
+    : allCoffees.filter(c => c.roast.toLowerCase().includes(activeRoast.toLowerCase()));
+
+  // Sort
+  if (activeSort === 'votes') list.sort((a,b) => b.votes - a.votes || a.name.localeCompare(b.name));
+  else if (activeSort === 'name') list.sort((a,b) => a.name.localeCompare(b.name));
+  else if (activeSort === 'price') list.sort((a,b) => a.price - b.price);
+
+  maxVotes = allCoffees.reduce((m,c) => Math.max(m, c.votes), 0);
+
+  const grid = document.getElementById('grid');
+
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty"><p>No coffees found for this filter.</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = '';
+  list.forEach((c, i) => {
+    const voted = votedSet.has(c.id);
+    const pct   = maxVotes > 0 ? Math.round((c.votes / maxVotes) * 100) : 0;
+    const roastKey = c.roast.replace(/\s+/g,'-');
+
+    const el = document.createElement('div');
+    el.className = 'coffee-card';
+    el.style.animationDelay = `${i * 0.06}s`;
+    el.dataset.id = c.id;
+
+    el.innerHTML = `
+      <div class="rank-badge ${rankClass(c.rank)}">${rankLabel(c.rank)}</div>
+      <div class="card-top">
+        <div class="card-emoji">${esc(c.emoji)}</div>
+        <div class="roast-badge roast-${esc(roastKey)}">${esc(c.roast)}</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">${esc(c.name)}</div>
+        <div class="card-origin">📍 ${esc(c.origin)}</div>
+        <div class="card-desc">${esc(c.description)}</div>
+        <div class="flavor-line">${esc(c.flavor)}</div>
+        <div class="vote-bar-wrap">
+          <div class="vote-bar-track">
+            <div class="vote-bar-fill" style="width:${pct}%"></div>
+          </div>
+          <div class="vote-bar-meta">
+            <span>${c.votes} vote${c.votes !== 1 ? 's' : ''}</span>
+            <span>${pct}% of top</span>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <div>
+          <span class="price-tag">$${c.price.toFixed(2)}</span>
+          <span class="price-unit">/ cup</span>
+        </div>
+        <button class="btn-vote ${voted ? 'voted' : ''}" data-id="${c.id}">
+          <span class="vote-cup">${voted ? '☕' : '🫘'}</span>
+          <span class="vote-count">${c.votes}</span>
+          <span>${voted ? 'Voted' : 'Vote'}</span>
+        </button>
+      </div>`;
+
+    el.querySelector('.btn-vote').addEventListener('click', handleVote);
+    grid.appendChild(el);
+  });
+}
+
+// ── Vote handler ─────────────────────────────
+async function handleVote(e) {
+  const btn = e.currentTarget;
+  const id  = parseInt(btn.dataset.id);
+  const voted = votedSet.has(id);
+
+  btn.classList.add('loading');
+
+  try {
+    const url = voted ? UNVOTE(id) : VOTE(id);
+    const res = await fetch(url, { method: 'POST' });
+    if (!res.ok) throw new Error('Server error');
+    const data = await res.json();
+
+    // Update local state
+    const coffee = allCoffees.find(c => c.id === id);
+    if (coffee) {
+      coffee.votes = data.votes;
+      coffee.rank  = data.rank;
+    }
+
+    if (voted) { votedSet.delete(id); toast('Vote removed'); }
+    else        { votedSet.add(id);   toast(`Voted for ${coffee?.name || 'this coffee'}! ☕`); }
+
+    saveVoted();
+    updateStats();
+    renderGrid();
+
+    // Bump animation on re-rendered button
+    setTimeout(() => {
+      const newBtn = document.querySelector(`.btn-vote[data-id="${id}"]`);
+      if (newBtn) {
+        const countEl = newBtn.querySelector('.vote-count');
+        countEl?.classList.remove('bump');
+        void countEl?.offsetWidth;
+        countEl?.classList.add('bump');
+      }
+    }, 10);
+
+  } catch {
+    toast('Could not save vote — is the server running?');
+  } finally {
+    btn.classList.remove('loading');
+  }
+}
+
+// ── Stats ─────────────────────────────────────
+function updateStats() {
+  const total = allCoffees.reduce((s,c) => s + c.votes, 0);
+  document.getElementById('stat-total').textContent = total.toLocaleString();
+  const top = [...allCoffees].sort((a,b) => b.votes - a.votes)[0];
+  document.getElementById('stat-top').textContent = top ? top.name.split(' ')[0] : '—';
+}
+
+// ── Filter pills ──────────────────────────────
+document.getElementById('roast-filters').addEventListener('click', e => {
+  const pill = e.target.closest('.pill');
+  if (!pill) return;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  pill.classList.add('active');
+  activeRoast = pill.dataset.roast;
+  renderGrid();
+});
+
+// ── Sort buttons ──────────────────────────────
+document.querySelectorAll('.sort-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeSort = btn.dataset.sort;
+    renderGrid();
+  });
+});
+
+// ── Load data ─────────────────────────────────
+async function load() {
+  try {
+    const res = await fetch(API);
+    allCoffees = await res.json();
+    updateStats();
+    renderGrid();
+  } catch {
+    document.getElementById('grid').innerHTML = `
+      <div class="empty">
+        <p>Couldn't reach the server.</p>
+        <small>Make sure the backend is running on port 8000.</small>
+      </div>`;
+  }
+}
+
+load();
+</script>
+</body>
+</html>
